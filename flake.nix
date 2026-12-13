@@ -44,12 +44,16 @@
 
       # Linux and WSL2 (x86_64): standalone home-manager, sharing home/common.nix
       # with the Mac. Apply with:
-      #   nix run home-manager -- switch --flake ~/.dotfiles#<user>@linux
+      #   nix run home-manager -- switch --impure --flake ~/.dotfiles#linux
+      # --impure lets it take the user name from $USER, so one configuration fits
+      # every Linux machine; a pure evaluation falls back to `user` above.
       # This reuses the `nixpkgs` input above (a darwin channel branch that still
       # carries x86_64-linux packages). A separate Linux channel input can come later.
-      homeConfigurations."${user}@linux" = home-manager.lib.homeManagerConfiguration {
+      homeConfigurations.linux = home-manager.lib.homeManagerConfiguration {
         pkgs = nixpkgs.legacyPackages.x86_64-linux;
-        extraSpecialArgs = { inherit user; };
+        extraSpecialArgs = {
+          user = let envUser = builtins.getEnv "USER"; in if envUser != "" then envUser else user;
+        };
         modules = [
           ./home/common.nix
           ./home/linux.nix
