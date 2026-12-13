@@ -62,20 +62,10 @@
   };
   # Claude Code baseline (decision 0003): managed settings, not the user file.
   system.activationScripts.postActivation.text = let
-    claudeManaged = pkgs.writeText "claude-managed.json" (builtins.toJSON {
-      env = {
-        IMPECCABLE_NO_TELEMETRY = "1";
-        PLANNOTATOR_SHARE = "disabled";
-      };
-      extraKnownMarketplaces = {
-        plannotator.source = { source = "github"; repo = "backnotprop/plannotator"; };
-        anthropic-agent-skills.source = { source = "github"; repo = "anthropics/skills"; };
-        gomtae-home = { source = { source = "github"; repo = "GOMTAE/home"; }; autoUpdate = true; };
-      };
-      enabledPlugins = {
-        "personal@gomtae-home" = true;
-      };
-    });
+    # Shared with bootstrap-linux.sh. Parsed and re-serialised so the installed
+    # file does not depend on the source file's formatting.
+    claudeManaged = pkgs.writeText "claude-managed.json"
+      (builtins.toJSON (builtins.fromJSON (builtins.readFile ./claude-managed.json)));
   in ''
     install -d -m 755 "/Library/Application Support/ClaudeCode/managed-settings.d"
     install -m 644 ${claudeManaged} \

@@ -147,6 +147,8 @@ If you don't use it, just remove it from `brews` in your copy.
 - `home/linux.nix` - Linux and WSL-only parts (home directory, hq's packages, npm prefix).
 - `rebuild.sh` - re-applies the config after the first switch.
   Run this every time you make a change.
+- `bootstrap-linux.sh` - the root-only Linux and WSL steps (Claude Code managed settings, sandbox packages, lingering).
+- `claude-managed.json` - the Claude Code managed settings every machine gets: marketplaces and forced-on plugins.
 - `setup-agents.sh` - links only the shared agent instructions and personal
   skills on macOS, Linux, or WSL, for machines without Nix.
 - `home/` - the actual config files that get symlinked into place (Neovim, WezTerm, herdr, Claude settings, the shared `AGENTS.md`).
@@ -159,14 +161,17 @@ macOS-only parts (WezTerm link, home directory) stay in `home/darwin.nix`.
 
 1. Install Nix with the Determinate installer: `curl -fsSL https://install.determinate.systems/nix | sh -s -- install`
 2. Clone to `~/.dotfiles`: `git clone https://github.com/GOMTAE/dotfiles.git ~/.dotfiles`
-3. Apply: `nix run home-manager -- switch --flake ~/.dotfiles#<user>@linux`
-   (`<user>` is the `user` variable in `flake.nix`, `tae` by default; change it there if your Linux username differs.)
-4. The root-only steps Nix cannot do for you:
+3. Apply: `nix run home-manager -- switch --impure --flake ~/.dotfiles#linux`
+   (`--impure` takes the user name from `$USER`, so the Linux user name does not have to match `user` in `flake.nix`.)
+4. Run `./bootstrap-linux.sh` for the root-only steps Nix cannot do. It needs no Nix, so it also works alone:
+   - writes the Claude Code managed settings (`claude-managed.json`, the same file the Mac installs) to `/etc/claude-code/managed-settings.d/`;
+   - installs `bubblewrap` and `socat` from apt. bubblewrap comes from apt on purpose: Ubuntu 24.04's AppArmor only allows `/usr/bin/bwrap`;
+   - enables lingering, so user services start at boot.
+5. By hand:
    - WSL: enable systemd with `[boot]` / `systemd=true` in `/etc/wsl.conf`, then `wsl --shutdown`.
-   - `sudo apt install bubblewrap socat`. bubblewrap comes from apt on purpose: Ubuntu 24.04's AppArmor only allows `/usr/bin/bwrap`.
    - WSL: run Tailscale inside WSL.
    - WSL: keep repos under `~`, not `/mnt/c`.
-5. Set up hq afterwards with `hq setup`.
+6. Set up hq afterwards with `hq setup`.
 
 Nothing here touches the Mac: `darwinConfigurations.mac` is unchanged.
 
